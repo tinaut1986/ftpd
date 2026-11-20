@@ -34,21 +34,24 @@ gh repo set-default tinaut1986/ftpd
 ## Building
 
 Needs devkitARM + portlibs `3ds-curl 3ds-mbedtls 3ds-zlib 3ds-jansson`
-(`dkp-pacman -S ...`). Configure downloads GSL and Dear ImGui on first run.
+(`dkp-pacman -S ...`). Configure downloads GSL and Dear ImGui on first run and applies
+`imgui.patch` with `patch`, or with `git apply` where there is no `patch` (devkitPro's MSYS2).
 
 ```sh
 scripts/build-3ds.sh [label]    # -> dist/ftpd-ex-<label>.{3dsx,cia}
 ```
 
 The script configures/builds `build-3ds`, then builds the CIA with `tools/bin/makerom`
-and `bannertool` (RSF in `meta/`). On Windows (run it from devkitPro's MSYS2 bash) it
+and `bannertool` (RSF in `meta/`). On Windows it runs from devkitPro's MSYS2 shell or from
+Git Bash (it re-runs itself in devkitPro's bash, `DKP_BASH=` overrides the path); it
 uses devkitPro's `bannertool.exe` and the fixed makerom that `tools/fetch-makerom.sh`
 downloads once (devkitPro's `makerom.exe` 0.19.0 drops the title version's minor number,
 3DSGuy/Project_CTR#169); `MAKEROM=` / `BANNERTOOL=` override either. CMake itself has **no CIA target**, so
 `make` alone leaves stale `.cia` files behind — always use the script (or rerun
 makerom) after code changes. `build*/` and `dist/` are gitignored.
 
-Quick 3DS-only iteration: `make -C build-3ds` produces `ftpd.elf`/`ftpd.3dsx`.
+Quick 3DS-only iteration: `make -C build-3ds` produces `ftpd.elf`/`ftpd.3dsx`. On Windows run make from
+devkitPro's MSYS2 shell: started from Git Bash it gets no devkitPro environment.
 
 Switch: needs devkitA64 + libnx and the portlibs
 `switch-curl switch-libzstd switch-jansson switch-zlib switch-mbedtls switch-glm`, plus

@@ -16,7 +16,11 @@ endif()
 # Version of mtheall/ftpd this fork is based on. Update it by hand when merging upstream.
 set(FTPD_UPSTREAM_VERSION "3.2.1")
 
-find_package(Patch REQUIRED)
+# devkitPro's MSYS2 on Windows has no patch: git apply does the same job there.
+find_package(Patch)
+if(NOT Patch_FOUND)
+	find_package(Git REQUIRED)
+endif()
 
 if(CMAKE_EXPORT_COMPILE_COMMANDS)
 	list(APPEND CMAKE_C_STANDARD_INCLUDE_DIRECTORIES ${CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES})
@@ -49,10 +53,25 @@ if(NOT EXISTS ${IMGUI_TARBALL})
 		INPUT ${IMGUI_TARBALL}
 		DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/imgui-src
 	)
+	# A Windows checkout can give the patch CRLF line ends, which git apply rejects
+	file(READ "${CMAKE_CURRENT_SOURCE_DIR}/imgui.patch" IMGUI_PATCH)
+	string(REPLACE "\r" "" IMGUI_PATCH "${IMGUI_PATCH}")
+	file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/imgui.patch" "${IMGUI_PATCH}")
+	if(Patch_FOUND)
+		set(IMGUI_PATCH_COMMAND ${Patch_EXECUTABLE} -i "${CMAKE_CURRENT_BINARY_DIR}/imgui.patch")
+	else()
+		set(IMGUI_PATCH_COMMAND ${GIT_EXECUTABLE} apply -p0 "${CMAKE_CURRENT_BINARY_DIR}/imgui.patch")
+	endif()
 	execute_process(
-		COMMAND ${Patch_EXECUTABLE} -i "${CMAKE_CURRENT_SOURCE_DIR}/imgui.patch"
+		COMMAND ${IMGUI_PATCH_COMMAND}
 		WORKING_DIRECTORY "${IMGUI_SOURCE_DIR}"
+		RESULT_VARIABLE IMGUI_PATCH_RESULT
 	)
+	# The download only runs once: drop the tarball so the next configure retries
+	if(NOT IMGUI_PATCH_RESULT EQUAL 0)
+		file(REMOVE ${IMGUI_TARBALL})
+		message(FATAL_ERROR "Could not apply imgui.patch to Dear ImGui")
+	endif()
 endif()
 
 find_package(ZLIB REQUIRED)

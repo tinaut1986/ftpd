@@ -10,6 +10,34 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+
+# Windows: devkitPro's tools only work from devkitPro's own MSYS2 shell. Run from another one (Git Bash) they get
+# no environment at all (make sees DEVKITARM empty), so the script runs itself again there, with the variables it
+# reads passed on by hand. The list is built in the positional parameters: env VAR=... sh script args...
+case "$(uname -s)" in
+MINGW*|MSYS*|CYGWIN*)
+	if [ ! -d /opt/devkitpro ]; then
+		DKP_BASH=${DKP_BASH:-C:/devkitpro/msys2/usr/bin/bash.exe}
+		[ -x "$DKP_BASH" ] || { echo "build-3ds.sh: devkitPro's MSYS2 shell not found ($DKP_BASH)" >&2; exit 1; }
+		nargs=$#
+		for v in MAKEROM BANNERTOOL MAKEROM_FORK_URL; do
+			if eval "[ -n \"\${$v+x}\" ]"; then
+				eval "set -- \"\$@\" \"$v=\$$v\""
+			fi
+		done
+		set -- "$@" sh scripts/build-3ds.sh
+		# Move the script's own arguments behind the forwarded variables
+		while [ "$nargs" -gt 0 ]; do
+			a=$1
+			shift
+			set -- "$@" "$a"
+			nargs=$((nargs - 1))
+		done
+		exec "$DKP_BASH" -lc 'cd "$(cygpath -u "$1")" && shift && exec env "$@"' _ "$(cygpath -m "$ROOT")" "$@"
+	fi
+	;;
+esac
+
 LABEL=${1:-dev}
 CHANNEL=${2:-Release}
 DIST=$ROOT/dist
