@@ -6,7 +6,7 @@
 #
 # Needs devkitARM + 3DS portlibs (3ds-curl 3ds-mbedtls 3ds-zlib 3ds-jansson) and
 # the CMake toolchain at /opt/devkitpro/cmake/3DS.cmake. makerom/bannertool come
-# from tools/bin.
+# from tools/bin (Linux); on Windows see below. MAKEROM=/BANNERTOOL= override them.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,8 +17,24 @@ export DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
 export DEVKITARM=${DEVKITARM:-$DEVKITPRO/devkitARM}
 export PATH="$ROOT/tools/bin:$DEVKITPRO/tools/bin:$PATH"
 
+# On Windows tools/bin's Linux binaries do not run: use devkitPro's bannertool.exe and
+# a fixed makerom, since devkitPro's makerom.exe 0.19.0 drops the title version's minor
+# number (3DSGuy/Project_CTR#169). Never fall back to devkitPro's makerom.exe.
+case "$(uname -s)" in
+MINGW*|MSYS*|CYGWIN*)
+	BANNERTOOL=${BANNERTOOL:-$DEVKITPRO/tools/bin/bannertool.exe}
+	if [ -z "${MAKEROM:-}" ]; then
+		MAKEROM=$(sh "$ROOT/tools/fetch-makerom.sh") || exit 1
+	fi
+	;;
+*)
+	BANNERTOOL=${BANNERTOOL:-bannertool}
+	MAKEROM=${MAKEROM:-makerom}
+	;;
+esac
+
 mkdir -p "$DIST"
-bannertool makebanner -i "$ROOT/meta/banner.png" -a "$ROOT/meta/audio.wav" -o "$DIST/ftpd.bnr" > /dev/null
+"$BANNERTOOL" makebanner -i "$ROOT/meta/banner.png" -a "$ROOT/meta/audio.wav" -o "$DIST/ftpd.bnr" > /dev/null
 
 # build_variant <build dir> <cmake target name> <output name> <rsf> [extra cmake args...]
 build_variant() {
@@ -32,7 +48,7 @@ build_variant() {
 		cd "$dir"
 		# The RSF paths are relative to the build directory
 		sed 's#\.\./romfs#romfs#' "$rsf" > "$dir/$target-cia.rsf"
-		makerom -f cia -o "$DIST/$name-$LABEL.cia" -elf "$target.elf" -rsf "$target-cia.rsf" \
+		"$MAKEROM" -f cia -o "$DIST/$name-$LABEL.cia" -elf "$target.elf" -rsf "$target-cia.rsf" \
 			-icon "$target.smdh" -banner "$DIST/ftpd.bnr" -exefslogo -target t
 	)
 	cp "$dir/$target.3dsx" "$DIST/$name-$LABEL.3dsx"

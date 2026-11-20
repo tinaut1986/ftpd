@@ -40,7 +40,10 @@ scripts/build-3ds.sh [label]    # -> dist/ftpd-ex-<label>.{3dsx,cia}, dist/ftpd-
 
 The script configures/builds `build-3ds` (EX, `FTPD_CLASSIC=OFF`) and
 `build-3ds-classic` (`FTPD_CLASSIC=ON`), then builds the CIAs with `tools/bin/makerom`
-and `bannertool` (RSFs in `meta/`). CMake itself has **no CIA target**, so
+and `bannertool` (RSFs in `meta/`). On Windows (run it from devkitPro's MSYS2 bash) it
+uses devkitPro's `bannertool.exe` and the fixed makerom that `tools/fetch-makerom.sh`
+downloads once (devkitPro's `makerom.exe` 0.19.0 drops the title version's minor number,
+3DSGuy/Project_CTR#169); `MAKEROM=` / `BANNERTOOL=` override either. CMake itself has **no CIA target**, so
 `make` alone leaves stale `.cia` files behind — always use the script (or rerun
 makerom) after code changes. `build*/` and `dist/` are gitignored.
 
