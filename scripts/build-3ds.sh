@@ -74,12 +74,41 @@ cmake -S "$ROOT" -B "$BUILD" -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/3DS.cmake"
 	-DCMAKE_BUILD_TYPE=Release "$BETA_FLAG"
 cmake --build "$BUILD" -j"$(nproc)"
 
+# The CIA's title version (what FBI and the HOME Menu show) is the fork's own version: CMake's project version, the
+# one the app shows and the v<version>-EX release tags carry (the v2.x/v3.x tags are upstream's). The label only
+# names the files. Read from the configured cache; 0.0.0 when it is not there. Limits: major/minor 0-63, micro
+# 0-15 (a larger micro is clamped to 15).
+version=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$BUILD/CMakeCache.txt" 2>/dev/null || true)
+IFS=. read -r VER_MAJOR VER_MINOR VER_MICRO _ <<EOF || true
+$version
+EOF
+case "$VER_MAJOR$VER_MINOR$VER_MICRO" in
+'' | *[!0-9]*)
+	echo "build-3ds.sh: no project version found, the CIA gets title version 0.0.0" >&2
+	VER_MAJOR=0 VER_MINOR=0 VER_MICRO=0
+	;;
+esac
+[ -n "$VER_MINOR" ] || VER_MINOR=0
+[ -n "$VER_MICRO" ] || VER_MICRO=0
+[ "$VER_MAJOR" -le 63 ] || VER_MAJOR=63
+[ "$VER_MINOR" -le 63 ] || VER_MINOR=63
+[ "$VER_MICRO" -le 15 ] || VER_MICRO=15
+case "$LABEL" in
+v[0-9]*-EX*)
+	[ "${LABEL%%-*}" = "v$version" ] ||
+		echo "build-3ds.sh: warning: label $LABEL does not match the project version $version" >&2
+	;;
+esac
+echo "build-3ds.sh: CIA title version $VER_MAJOR.$VER_MINOR.$VER_MICRO"
+
 (
 	cd "$BUILD"
 	# The RSF paths are relative to the build directory
 	sed 's#\.\./romfs#romfs#' "$ROOT/meta/ftpd-cia.rsf" > ftpd-cia.rsf
+	# -major/-minor/-micro set the title version; VERSION_MAJOR fills the RSF's RemasterVersion placeholder
 	"$MAKEROM" -f cia -o "$DIST/ftpd-ex-$LABEL.cia" -elf ftpd.elf -rsf ftpd-cia.rsf \
-		-icon ftpd.smdh -banner "$DIST/ftpd.bnr" -exefslogo -target t
+		-icon ftpd.smdh -banner "$DIST/ftpd.bnr" -exefslogo -target t \
+		-major "$VER_MAJOR" -minor "$VER_MINOR" -micro "$VER_MICRO" -DVERSION_MAJOR="$VER_MAJOR"
 )
 cp "$BUILD/ftpd.3dsx" "$DIST/ftpd-ex-$LABEL.3dsx"
 
