@@ -57,13 +57,7 @@ endif()
 
 find_package(ZLIB REQUIRED)
 
-option(FTPD_CLASSIC "Build ${PROJECT_NAME} classic" OFF)
-
-if(FTPD_CLASSIC AND (NINTENDO_SWITCH OR NINTENDO_3DS))
-	set(FTPD_TARGET "${PROJECT_NAME}-classic")
-else()
-	set(FTPD_TARGET "${PROJECT_NAME}")
-endif()
+set(FTPD_TARGET "${PROJECT_NAME}")
 
 add_executable(${FTPD_TARGET})
 
@@ -102,7 +96,8 @@ if(IPO_SUPPORTED)
 	)
 endif()
 
-if(FTPD_CLASSIC OR NINTENDO_DS)
+# Only upstream's NDS build keeps the text-only classic UI
+if(NINTENDO_DS)
 	target_compile_definitions(${FTPD_TARGET} PRIVATE CLASSIC)
 endif()
 
@@ -144,7 +139,7 @@ if(NOT NINTENDO_DS)
 	)
 endif()
 
-if(NOT FTPD_CLASSIC AND NOT NINTENDO_DS)
+if(NOT NINTENDO_DS)
 	target_include_directories(${FTPD_TARGET} PRIVATE ${IMGUI_SOURCE_DIR})
 
 	target_sources(${FTPD_TARGET} PRIVATE
@@ -182,20 +177,6 @@ if(NINTENDO_SWITCH)
 		source/switch/init.c
 		source/switch/platform.cpp
 	)
-
-	if(FTPD_CLASSIC)
-		nx_generate_nacp(${FTPD_TARGET}.nacp
-			NAME "${PROJECT_NAME} classic"
-			AUTHOR "(c) 2025 Michael Theall, Dave Murphy, TuxSH, tinaut1986"
-			VERSION "${PROJECT_VERSION}${FTPD_BETA_SUFFIX}"
-		)
-
-		nx_create_nro(${FTPD_TARGET}
-			NACP ${FTPD_TARGET}.nacp
-			ICON meta/${PROJECT_NAME}.jpg
-		)
-		return()
-	endif()
 
 	find_package(PkgConfig REQUIRED)
 	pkg_check_modules(CURL libcurl IMPORTED_TARGET)
@@ -294,21 +275,6 @@ elseif(NINTENDO_3DS)
 	target_sources(${FTPD_TARGET} PRIVATE
 		source/3ds/platform.cpp
 	)
-
-	if(FTPD_CLASSIC)
-		ctr_generate_smdh(${FTPD_TARGET}.smdh
-			NAME "ftpd-EX classic"
-			DESCRIPTION "v${PROJECT_VERSION}${FTPD_BETA_SUFFIX}"
-			AUTHOR "tinaut1986 / Michael Theall"
-			ICON meta/icon.png
-		)
-
-		ctr_create_3dsx(${FTPD_TARGET}
-			SMDH ${FTPD_TARGET}.smdh
-		)
-		return()
-	endif()
-
 
 	target_compile_definitions(${FTPD_TARGET} PRIVATE
 		ANTI_ALIAS=0

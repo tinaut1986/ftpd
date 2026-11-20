@@ -57,20 +57,6 @@ CIA QR Code
 
 ![ftpd.cia](https://github.com/mtheall/ftpd/raw/master/ftpd-qr.png)
 
-## Classic Builds
-
-Classic builds use a console instead of Dear ImGui.
-
-CIA: https://mtheall.com/~mtheall/ftpd-classic.cia
-
-3DSX: https://mtheall.com/~mtheall/ftpd-classic.3dsx
-
-NRO: https://mtheall.com/~mtheall/ftpd-classic.nro
-
-CIA QR Code
-
-![ftpd-classic.cia](https://github.com/mtheall/ftpd/raw/master/ftpd-classic-qr.png)
-
 ## Build and install
 
 You must set up the [development environment](https://devkitpro.org/wiki/Getting_Started).
