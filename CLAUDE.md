@@ -5,6 +5,8 @@ is the 3DS and Switch side: a reworked ImGui UI (`FtpServer::draw`, with a dual-
 layout for the 3DS and its own landscape layout for the Switch), touchscreen support,
 i18n (English/Spanish) and assorted bug fixes. NDS/Linux code is upstream's and is not
 built or released from this fork.
+The fork has no classic (text UI) 3DS/Switch variant any more; the `CLASSIC` code paths
+are kept only for upstream's NDS build.
 
 ## Language: English in code
 
@@ -32,29 +34,34 @@ gh repo set-default tinaut1986/ftpd
 ## Building
 
 Needs devkitARM + portlibs `3ds-curl 3ds-mbedtls 3ds-zlib 3ds-jansson`
-(`dkp-pacman -S ...`). Configure downloads GSL and Dear ImGui on first run.
+(`dkp-pacman -S ...`). Configure downloads GSL and Dear ImGui on first run and applies
+`imgui.patch` with `patch`, or with `git apply` where there is no `patch` (devkitPro's MSYS2).
 
 ```sh
-scripts/build-3ds.sh [label]    # -> dist/ftpd-ex-<label>.{3dsx,cia}, dist/ftpd-classic-<label>.{3dsx,cia}
+scripts/build-3ds.sh [label]    # -> dist/ftpd-ex-<label>.{3dsx,cia}
 ```
 
-The script configures/builds `build-3ds` (EX, `FTPD_CLASSIC=OFF`) and
-`build-3ds-classic` (`FTPD_CLASSIC=ON`), then builds the CIAs with `tools/bin/makerom`
-and `bannertool` (RSFs in `meta/`). CMake itself has **no CIA target**, so
+The script configures/builds `build-3ds`, then builds the CIA with `tools/bin/makerom`
+and `bannertool` (RSF in `meta/`). On Windows it runs from devkitPro's MSYS2 shell or from
+Git Bash (it re-runs itself in devkitPro's bash, `DKP_BASH=` overrides the path); it
+uses devkitPro's `bannertool.exe` and the fixed makerom that `tools/fetch-makerom.sh`
+downloads once (devkitPro's `makerom.exe` 0.19.0 drops the title version's minor number,
+3DSGuy/Project_CTR#169); `MAKEROM=` / `BANNERTOOL=` override either. CMake itself has **no CIA target**, so
 `make` alone leaves stale `.cia` files behind — always use the script (or rerun
 makerom) after code changes. `build*/` and `dist/` are gitignored.
 
-Quick 3DS-only iteration: `make -C build-3ds` produces `ftpd.elf`/`ftpd.3dsx`.
+Quick 3DS-only iteration: `make -C build-3ds` produces `ftpd.elf`/`ftpd.3dsx`. On Windows run make from
+devkitPro's MSYS2 shell: started from Git Bash it gets no devkitPro environment.
 
 Switch: needs devkitA64 + libnx and the portlibs
 `switch-curl switch-libzstd switch-jansson switch-zlib switch-mbedtls switch-glm`, plus
 ImageMagick (`convert`) and `zstd` for the texture assets.
 
 ```sh
-scripts/build-switch.sh [label] # -> dist/ftpd-ex-<label>.nro, dist/ftpd-classic-<label>.nro
+scripts/build-switch.sh [label] # -> dist/ftpd-ex-<label>.nro
 ```
 
-It builds `build-switch` (EX) and `build-switch-classic`. If `/opt/devkitpro` is owned by
+It builds `build-switch`. If `/opt/devkitpro` is owned by
 root, `dkp-pacman` needs root; `fakeroot dkp-pacman -S ...` works once the tree belongs to
 your user.
 
@@ -64,7 +71,7 @@ Run ftpd on the 3DS (anonymous, port 5000 — the user's console has been at
 `192.168.1.136`) and upload with `ftplib`/`curl`:
 
 - `/3ds/ftpd-ex.3dsx` ← `ftpd-ex-*.3dsx`
-- `/cias/ftpd-ex.cia`, `/cias/ftpd.cia` ← EX CIA; `/cias/ftpd-classic.cia` ← classic CIA
+- `/cias/ftpd-ex.cia`, `/cias/ftpd.cia` ← the CIA
 
 The Switch runs the same ftpd on port 5000 (last seen at `192.168.1.138`); upload the
 `.nro` to `/switch/ftpd-ex.nro`. You cannot overwrite or delete the file of the program that
@@ -108,8 +115,8 @@ the user to verify on hardware. Say so instead of claiming they work.
 Releases are built by `.github/workflows/build-release.yml` for tags matching
 `v*-EX*` (e.g. `v1.0.0-EX`; plain `vX.Y.Z` tags belong to upstream). It builds the
 3DS (devkitARM) and Switch (devkitA64) variants in separate jobs, then publishes, per tag:
-`ftpd-ex.{cia,3dsx,nro}`, `ftpd-classic.{cia,3dsx,nro}` (the `.nro` from the
-Switch job; no version in the file names, so manual downloads replace the old copy), a QR code per CIA and an auto changelog.
+`ftpd-ex.{cia,3dsx,nro}` (the `.nro` from the
+Switch job; no version in the file names, so manual downloads replace the old copy), a QR code for the CIA and an auto changelog.
 `.github/workflows/ci.yml` only builds (both consoles) on pushes to `master`/`release/*`
 and PRs. The devkitARM/devkitA64 images are pinned; bump them deliberately.
 

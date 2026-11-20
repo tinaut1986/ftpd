@@ -1,0 +1,4 @@
+# Shell scripts and the ImGui patch must keep LF line ends on Windows checkouts too:
+# sh fails on CRLF scripts (core.autocrlf=true gives them CRLF otherwise).
+*.sh text eol=lf
+*.patch text eol=lf

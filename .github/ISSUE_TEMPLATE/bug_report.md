@@ -28,7 +28,6 @@ If applicable, add screenshots to help explain your problem.
 - System version [e.g. 11.13.0-45]
 - Launch method [e.g. rosalina 2.0.0]
 - Type [e.g. 3dsx]
-- Classic? [Yes/No]
 
 **Additional context**
 Add any other context about the problem here.

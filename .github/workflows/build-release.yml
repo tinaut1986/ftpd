@@ -73,7 +73,7 @@ jobs:
           apt-get update -qq && apt-get install -y -qq patch cmake > /dev/null
           dkp-pacman -S --needed --noconfirm 3ds-curl 3ds-mbedtls 3ds-zlib 3ds-jansson
 
-      - name: Build and package (EX + classic)
+      - name: Build and package
         run: |
           chmod +x scripts/build-3ds.sh tools/bin/bannertool tools/bin/makerom
           scripts/build-3ds.sh "${{ needs.meta.outputs.tag }}" "${{ needs.meta.outputs.channel }}"
@@ -99,7 +99,7 @@ jobs:
           apt-get update -qq && apt-get install -y -qq patch cmake imagemagick zstd > /dev/null
           dkp-pacman -S --needed --noconfirm switch-dev switch-curl switch-libzstd switch-jansson switch-zlib switch-mbedtls switch-glm
 
-      - name: Build and package (EX + classic)
+      - name: Build and package
         run: |
           chmod +x scripts/build-switch.sh
           scripts/build-switch.sh "${{ needs.meta.outputs.tag }}" "${{ needs.meta.outputs.channel }}"
@@ -127,7 +127,7 @@ jobs:
           merge-multiple: true
           path: dist
 
-      # Release notes: one QR per CIA (scan from FBI / a phone) plus a
+      # Release notes: a QR for the CIA (scan from FBI / a phone) plus a
       # changelog covering every commit since the previous tag.
       - name: Generate changelog and QR codes
         run: |
@@ -148,7 +148,6 @@ jobs:
           done
 
           qrencode -s 10 -o "dist/QR-ftpd-ex.png" "${BASE}/ftpd-ex.cia"
-          qrencode -s 10 -o "dist/QR-ftpd-classic.png" "${BASE}/ftpd-classic.cia"
 
           {
             if [ "$PRERELEASE" = "true" ]; then
@@ -175,17 +174,9 @@ jobs:
             echo "- [ftpd-ex.cia](${BASE}/ftpd-ex.cia)"
             echo "- [ftpd-ex.3dsx](${BASE}/ftpd-ex.3dsx)"
             echo
-            echo "### ftpd-EX classic (text UI)"
-            echo
-            echo "![QR code for ftpd-classic ${TAG}](${BASE}/QR-ftpd-classic.png)"
-            echo
-            echo "- [ftpd-classic.cia](${BASE}/ftpd-classic.cia)"
-            echo "- [ftpd-classic.3dsx](${BASE}/ftpd-classic.3dsx)"
-            echo
             echo "## Nintendo Switch"
             echo
             echo "- [ftpd-ex.nro](${BASE}/ftpd-ex.nro)"
-            echo "- [ftpd-classic.nro](${BASE}/ftpd-classic.nro) (text UI)"
             echo
             echo "Copy the \`.nro\` to \`/switch/\` on the SD card and launch it from the homebrew menu."
             echo
